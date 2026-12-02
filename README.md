@@ -17,7 +17,7 @@ pytest. There is no separate web framework.
 > **Want to show it to others?** The [public demo](demo/README.md) serves a
 > landing page, read-only pages for how the model was built, and the live
 > insights tool with sample files, in one Docker container that runs on
-> Hugging Face Spaces.
+> Render's free tier.
 
 ---
 

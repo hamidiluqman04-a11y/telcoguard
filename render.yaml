@@ -1,0 +1,14 @@
+# Render Blueprint for the TelcoGuard public demo (see demo/README.md).
+# Render builds the Dockerfile, which trains the models during the build.
+services:
+  - type: web
+    name: telcoguard-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      # Link behind the landing page's "Give feedback" button, e.g. a Google
+      # Form. Render asks for the value when the Blueprint is first created.
+      - key: FEEDBACK_URL
+        sync: false

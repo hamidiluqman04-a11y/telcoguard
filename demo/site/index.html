@@ -92,6 +92,10 @@
 
   footer { padding: 40px 0 64px; color: var(--ink-faint); font-size: 14px; }
 
+  .file-warning { display: none; background: var(--warn-soft); border-bottom: 1px solid #ecd3a4; color: #4d3a14; padding: 14px 0; font-size: 15px; }
+  .file-warning code { background: #fff; padding: 2px 6px; border-radius: 4px; }
+  html.from-file .file-warning { display: block; }
+
   @media (max-width: 760px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     ol.steps li { grid-template-columns: 1fr; padding-left: 66px; }
@@ -102,6 +106,15 @@
 </style>
 </head>
 <body>
+<script>if (location.protocol === "file:") document.documentElement.classList.add("from-file");</script>
+<div class="file-warning" role="alert">
+  <div class="wrap">
+    <b>This page is opened as a file, so the links below won’t work.</b>
+    Start the demo server from the project folder with
+    <code>.venv/Scripts/python.exe -m uvicorn demo.server:app --port 7860</code>
+    and open <a href="http://localhost:7860/">http://localhost:7860</a>.
+  </div>
+</div>
 
 <header class="hero">
   <div class="wrap">
@@ -114,7 +127,7 @@
       Walk through how it was built, then try the tool yourself.
     </p>
     <div class="actions">
-      <a class="btn primary" href="/live/insights/">Try the churn tool</a>
+      <a class="btn primary" href="live/insights/">Try the churn tool</a>
       <a class="btn" href="#how">See how it was built</a>
     </div>
 
@@ -144,7 +157,7 @@
             <p>Data-quality checks (including 11 hidden blank values in <code>TotalCharges</code>),
               churn rates by contract, tenure, services and payment method, with interactive charts.</p>
           </div>
-          <a class="btn" href="/live/explore/">Open</a>
+          <a class="btn" href="live/explore/">Open</a>
         </li>
         <li>
           <div>
@@ -152,7 +165,7 @@
             <p>Cleaning, a stratified 80/20 train/test split, and one scikit-learn pipeline that learns
               scaling and encoding from training data only, so the test set stays truly unseen.</p>
           </div>
-          <a class="btn" href="/notebooks/02_data_preprocessing.html">Read</a>
+          <a class="btn" href="notebooks/02_data_preprocessing.html">Read</a>
         </li>
         <li>
           <div>
@@ -160,7 +173,7 @@
             <p>Logistic Regression, Random Forest and Histogram Gradient Boosting, tuned with 5-fold
               cross-validation and compared on PR-AUC, which suits an imbalanced target better than accuracy.</p>
           </div>
-          <a class="btn" href="/notebooks/03_model_training.html">Read</a>
+          <a class="btn" href="notebooks/03_model_training.html">Read</a>
         </li>
         <li>
           <div>
@@ -168,7 +181,7 @@
             <p>Test-set metrics with bootstrap confidence intervals, the choice of the 0.30 decision
               threshold (made on training data only), and a campaign cost calculator.</p>
           </div>
-          <a class="btn" href="/notebooks/04_model_evaluation.html">Read</a>
+          <a class="btn" href="notebooks/04_model_evaluation.html">Read</a>
         </li>
         <li>
           <div>
@@ -176,7 +189,7 @@
             <p>The finished tool: risk scores and categories, why the model rates each customer the way
               it does, and retention ideas worth testing. Upload your own CSV here.</p>
           </div>
-          <a class="btn primary" href="/live/insights/">Try it</a>
+          <a class="btn primary" href="live/insights/">Try it</a>
         </li>
       </ol>
 
@@ -204,20 +217,20 @@
     <div class="wrap">
       <h2>Try it yourself</h2>
       <p class="section-intro">
-        Open the <a href="/live/insights/">churn tool</a>. It starts with the test customers already scored.
+        Open the <a href="live/insights/">churn tool</a>. It starts with the test customers already scored.
         To score a file, choose <em>Uploaded CSV</em> under “Customers to score” and drop in one of these samples.
       </p>
       <div class="grid-2">
         <div class="panel">
           <h3>Sample files</h3>
           <ul class="files">
-            <li><a href="/samples/01_mixed_50_customers.csv" download>01 · Mixed, 50 customers</a>
+            <li><a href="samples/01_mixed_50_customers.csv" download>01 · Mixed, 50 customers</a>
               <small>A typical mix of customers.</small></li>
-            <li><a href="/samples/02_with_real_outcomes_200_customers.csv" download>02 · With real outcomes, 200 customers</a>
+            <li><a href="samples/02_with_real_outcomes_200_customers.csv" download>02 · With real outcomes, 200 customers</a>
               <small>Includes the <code>Churn</code> column, so you can see how often the model was right.</small></li>
-            <li><a href="/samples/03_likely_high_risk_30_customers.csv" download>03 · Likely high risk, 30 customers</a>
+            <li><a href="samples/03_likely_high_risk_30_customers.csv" download>03 · Likely high risk, 30 customers</a>
               <small>New, month-to-month, fiber optic, paying by electronic check.</small></li>
-            <li><a href="/samples/04_with_mistakes_10_customers.csv" download>04 · With a mistake, 10 customers</a>
+            <li><a href="samples/04_with_mistakes_10_customers.csv" download>04 · With a mistake, 10 customers</a>
               <small>Contains an invalid value on purpose. Does the error message help you fix it?</small></li>
           </ul>
           <p style="font-size:14px;color:var(--ink-soft);margin:14px 0 0">
@@ -258,7 +271,7 @@
     <div class="wrap">
       <h2>Tell us what you think</h2>
       <p class="section-intro">What was confusing? What would you use? What’s missing? A few minutes of feedback helps a lot.</p>
-      <a class="btn primary" href="/feedback">Give feedback</a>
+      <a class="btn primary" href="feedback">Give feedback</a>
     </div>
   </section>
 </main>

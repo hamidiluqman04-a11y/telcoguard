@@ -18,7 +18,8 @@ Files:
   models) and writes the sample CSVs. Output goes to `site/notebooks/`
   (not committed) and `site/samples/` (committed).
 - [server.py](server.py) is the Starlette app that serves everything.
-- [../Dockerfile](../Dockerfile) builds and runs it in one container.
+- [../Dockerfile](../Dockerfile) builds and runs it in one container, and
+  [../render.yaml](../render.yaml) tells Render how to host it.
 
 ## Run it on your computer
 
@@ -34,43 +35,51 @@ docker build -t telcoguard-demo .
 docker run --rm -p 7860:7860 telcoguard-demo
 ```
 
-## Publish it on Hugging Face Spaces (free)
+## Publish it on Render (free)
 
-1. Create a Space at <https://huggingface.co/new-space>: choose **Docker** →
-   **Blank**, and the free **CPU basic** hardware. Pick *Public*, or *Private*
-   if only invited testers should see it.
-2. Copy the project into the Space repository and use the Space README:
+Render builds the [Dockerfile](../Dockerfile) straight from your GitHub
+repository, using the settings in [render.yaml](../render.yaml).
 
-   ```bash
-   git clone https://huggingface.co/spaces/<your-username>/<space-name> ../telcoguard-space
-   git archive HEAD | tar -x -C ../telcoguard-space
-   cp demo/SPACE_README.md ../telcoguard-space/README.md
-   cd ../telcoguard-space
-   git add -A && git commit -m "Deploy TelcoGuard demo" && git push
-   ```
+1. **Put the demo on GitHub.** Render deploys a branch of your GitHub
+   repository, so the branch it uses must contain `demo/`, `Dockerfile` and
+   `render.yaml`. Either merge this work into `main` and push it, or push this
+   branch and pick it in step 3.
+2. **Sign up** at <https://render.com> with your GitHub account and allow
+   Render to see the `telcoguard` repository (a private repository is fine).
+3. **Create the service:** in the Render dashboard choose
+   **New → Blueprint**, select the `telcoguard` repository and the branch from
+   step 1. Render reads `render.yaml` and proposes one free web service named
+   `telcoguard-demo`.
+4. **Feedback link:** Render asks for `FEEDBACK_URL`. Paste your form link
+   (for example `https://forms.gle/...`), or leave it empty and add it later
+   under the service's **Environment** tab.
+5. **Apply.** The first build takes about 5–10 minutes (installing packages,
+   then training the models). When the service shows **Live**, open its
+   address, which looks like `https://telcoguard-demo.onrender.com` (Render
+   may add a few characters if the name is taken).
 
-   Hugging Face needs a `README.md` with its settings block at the top of the
-   Space repository. [SPACE_README.md](SPACE_README.md) is that file, so the
-   project's own README stays unchanged.
-3. The Space builds the image (about 5 minutes: installing packages, then
-   training) and then shows the landing page.
-4. Optional: in the Space's **Settings → Variables**, add `FEEDBACK_URL`
-   (for example a Google Form or Microsoft Forms link). The "Give feedback"
-   button then leads there.
+Every push to that branch redeploys the demo automatically.
 
-To update the demo later, repeat step 2 and push again.
+**Free-tier behaviour:**
 
-**Free-tier behaviour:** the Space sleeps after a period with no visitors and
-takes a minute or so to wake on the next visit. Each visitor to a live page
-gets their own Python session, so several testers can use it at once.
+- The service **sleeps after 15 minutes without visitors**. The next visit
+  wakes it, which takes about a minute, so open the link yourself shortly
+  before a testing session.
+- It has **512 MB of memory**. The demo uses about 200 MB with one visitor,
+  and each visitor of a live page gets their own Python session, so it suits
+  a few testers at a time, not a crowd. If testers report the page restarting
+  or failing to load, upgrade the service to a paid instance in its
+  **Settings**.
+- Nothing is stored between restarts, which is fine: the demo saves no data.
 
 ## Other hosts
 
-The same `Dockerfile` runs on Render, Railway, Fly.io or Google Cloud Run.
-Give the container **at least 1 GB of memory** (each live visitor's session
-holds pandas, scikit-learn and the model), expose port **7860**, and use
-`/healthz` as the health check. On Cloud Run, keep it to **one instance**,
-because live sessions are stored in that instance's memory.
+The same `Dockerfile` runs on Hugging Face Spaces (Docker Spaces now need a
+paid plan), Railway, Fly.io or Google Cloud Run. The app listens on the port
+in the `PORT` environment variable (7860 by default) and uses `/healthz` as
+its health check. Give the container at least 512 MB of memory, more for
+many testers at once. On Cloud Run, keep it to **one instance**, because live
+sessions are stored in that instance's memory.
 
 ## Privacy
 
