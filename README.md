@@ -13,6 +13,11 @@ pytest. There is no separate web framework.
 > It covers who TelcoGuard is for, how to read its results, a
 > retention-campaign workflow, using your own data, privacy and fairness, and
 > when to retrain.
+>
+> **Want to show it to others?** The [public demo](demo/README.md) serves a
+> landing page, read-only pages for how the model was built, and the live
+> insights tool with sample files, in one Docker container that runs on
+> Hugging Face Spaces.
 
 ---
 

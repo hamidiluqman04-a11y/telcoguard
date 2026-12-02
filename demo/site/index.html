@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TelcoGuard — customer churn prediction, from raw data to a working tool</title>
+<meta name="description" content="How a churn model was built step by step, and a live tool you can try with sample customer files.">
+<style>
+  :root {
+    --ink: #1c2230;
+    --ink-soft: #4a5468;
+    --ink-faint: #5d6679;
+    --paper: #fbfaf7;
+    --card: #ffffff;
+    --line: #e4e1d8;
+    --accent: #0f6e64;
+    --accent-soft: #e3f1ee;
+    --warn: #9a5b00;
+    --warn-soft: #fbf0dc;
+    --high: #c2413b;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header.hero { padding: 72px 0 48px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 12px; }
+  h1 { font-size: clamp(30px, 4.5vw, 44px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -.01em; max-width: 20ch; }
+  .lede { font-size: 19px; color: var(--ink-soft); max-width: 62ch; margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none;
+    border: 1px solid var(--accent); color: var(--accent); background: transparent;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:hover { filter: brightness(.94); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid #f2b84b; outline-offset: 2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 44px; }
+  .stat { background: var(--card); padding: 18px 20px; }
+  .stat b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .stat span { font-size: 14px; color: var(--ink-soft); }
+
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.005em; }
+  .section-intro { color: var(--ink-soft); max-width: 64ch; margin: 0 0 28px; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  ol.steps li {
+    counter-increment: step; position: relative; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: start;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px 20px 74px; margin-bottom: 12px;
+  }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 22px; top: 20px; width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700;
+  }
+  ol.steps h3 { margin: 4px 0 4px; font-size: 18px; }
+  ol.steps p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  ol.steps .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; margin-left: 8px; vertical-align: 2px; }
+  .tag.live { background: var(--accent-soft); color: var(--accent); }
+  .tag.read { background: #eeedf3; color: #4b4a63; }
+  ol.steps .btn { white-space: nowrap; align-self: center; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .panel h3 { margin: 0 0 12px; font-size: 17px; }
+  ul.files { list-style: none; margin: 0; padding: 0; }
+  ul.files li { padding: 12px 0; }
+  ul.files li + li { border-top: 1px solid var(--line); }
+  ul.files li:first-child { padding-top: 0; }
+  ul.files a { font-weight: 600; }
+  ul.files small { display: block; color: var(--ink-soft); font-size: 14px; }
+  ol.tasks { margin: 0; padding-left: 20px; }
+  ol.tasks li { margin-bottom: 10px; }
+  .note { background: var(--warn-soft); border: 1px solid #ecd3a4; padding: 14px 18px; border-radius: var(--radius); color: #4d3a14; font-size: 15px; margin-top: 20px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 15px; }
+  th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 13px; color: var(--ink-soft); font-weight: 600; background: #f6f5f1; }
+  tr.final td { font-weight: 700; }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .caveats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .caveats div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; font-size: 15px; color: var(--ink-soft); }
+  .caveats b { display: block; color: var(--ink); margin-bottom: 4px; }
+
+  footer { padding: 40px 0 64px; color: var(--ink-faint); font-size: 14px; }
+
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    ol.steps li { grid-template-columns: 1fr; padding-left: 66px; }
+    ol.steps .btn { justify-self: start; }
+    .grid-2, .caveats { grid-template-columns: 1fr; }
+    .table-scroll { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">TelcoGuard · project demo</p>
+    <h1>Which telecom customers are about to leave, and why?</h1>
+    <p class="lede">
+      A churn prediction project built end to end: exploring 7,043 real customer records,
+      preparing the data without leaking test information, training and comparing three models,
+      and turning the best one into a tool that scores customers and explains each prediction.
+      Walk through how it was built, then try the tool yourself.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="/live/insights/">Try the churn tool</a>
+      <a class="btn" href="#how">See how it was built</a>
+    </div>
+
+    <div class="stats" aria-label="Key results on held-out test customers">
+      <div class="stat"><b>7,043</b><span>customers in the dataset, 26.5% churned</span></div>
+      <div class="stat"><b>3 in 4</b><span>churners caught on unseen test customers (recall 77.5%)</span></div>
+      <div class="stat"><b>~1 in 2</b><span>flagged customers really churned (precision 53.6%)</span></div>
+      <div class="stat"><b>0.849</b><span>ROC-AUC of the final model on the test set</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="how">
+    <div class="wrap">
+      <h2>How it was built</h2>
+      <p class="section-intro">
+        Five notebooks, run in order. Each one shows its code next to its results.
+        Steps 1 and 5 are live, so you can change the controls. Steps 2–4 are snapshots of the
+        actual run: they save the data split and the trained models, so they are not re-run
+        on this server.
+      </p>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Explore the data <span class="tag live">Live</span></h3>
+            <p>Data-quality checks (including 11 hidden blank values in <code>TotalCharges</code>),
+              churn rates by contract, tenure, services and payment method, with interactive charts.</p>
+          </div>
+          <a class="btn" href="/live/explore/">Open</a>
+        </li>
+        <li>
+          <div>
+            <h3>Prepare the data <span class="tag read">Read-only</span></h3>
+            <p>Cleaning, a stratified 80/20 train/test split, and one scikit-learn pipeline that learns
+              scaling and encoding from training data only, so the test set stays truly unseen.</p>
+          </div>
+          <a class="btn" href="/notebooks/02_data_preprocessing.html">Read</a>
+        </li>
+        <li>
+          <div>
+            <h3>Train and tune three models <span class="tag read">Read-only</span></h3>
+            <p>Logistic Regression, Random Forest and Histogram Gradient Boosting, tuned with 5-fold
+              cross-validation and compared on PR-AUC, which suits an imbalanced target better than accuracy.</p>
+          </div>
+          <a class="btn" href="/notebooks/03_model_training.html">Read</a>
+        </li>
+        <li>
+          <div>
+            <h3>Evaluate on unseen customers <span class="tag read">Read-only</span></h3>
+            <p>Test-set metrics with bootstrap confidence intervals, the choice of the 0.30 decision
+              threshold (made on training data only), and a campaign cost calculator.</p>
+          </div>
+          <a class="btn" href="/notebooks/04_model_evaluation.html">Read</a>
+        </li>
+        <li>
+          <div>
+            <h3>Score, explain and act <span class="tag live">Live</span></h3>
+            <p>The finished tool: risk scores and categories, why the model rates each customer the way
+              it does, and retention ideas worth testing. Upload your own CSV here.</p>
+          </div>
+          <a class="btn primary" href="/live/insights/">Try it</a>
+        </li>
+      </ol>
+
+      <h3 style="margin:36px 0 12px;font-size:18px">How the three models compare</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Model</th><th>CV PR-AUC (train)</th><th>Test PR-AUC (95% CI)</th><th>Test ROC-AUC (95% CI)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Logistic Regression</td><td>0.661</td><td>0.634 (0.580–0.683)</td><td>0.842 (0.819–0.863)</td></tr>
+            <tr><td>Random Forest</td><td>0.663</td><td>0.653 (0.598–0.703)</td><td>0.844 (0.821–0.864)</td></tr>
+            <tr class="final"><td>Hist. Gradient Boosting (chosen)</td><td>0.668</td><td>0.663 (0.609–0.712)</td><td>0.849 (0.828–0.869)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="section-intro" style="margin-top:12px;font-size:15px">
+        The three models perform almost the same and their confidence intervals overlap. The final model was
+        picked by cross-validated score before the test results were looked at.
+      </p>
+    </div>
+  </section>
+
+  <section id="try">
+    <div class="wrap">
+      <h2>Try it yourself</h2>
+      <p class="section-intro">
+        Open the <a href="/live/insights/">churn tool</a>. It starts with the test customers already scored.
+        To score a file, choose <em>Uploaded CSV</em> under “Customers to score” and drop in one of these samples.
+      </p>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Sample files</h3>
+          <ul class="files">
+            <li><a href="/samples/01_mixed_50_customers.csv" download>01 · Mixed, 50 customers</a>
+              <small>A typical mix of customers.</small></li>
+            <li><a href="/samples/02_with_real_outcomes_200_customers.csv" download>02 · With real outcomes, 200 customers</a>
+              <small>Includes the <code>Churn</code> column, so you can see how often the model was right.</small></li>
+            <li><a href="/samples/03_likely_high_risk_30_customers.csv" download>03 · Likely high risk, 30 customers</a>
+              <small>New, month-to-month, fiber optic, paying by electronic check.</small></li>
+            <li><a href="/samples/04_with_mistakes_10_customers.csv" download>04 · With a mistake, 10 customers</a>
+              <small>Contains an invalid value on purpose. Does the error message help you fix it?</small></li>
+          </ul>
+          <p style="font-size:14px;color:var(--ink-soft);margin:14px 0 0">
+            All samples are customers the model never saw during training.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Things to try</h3>
+          <ol class="tasks">
+            <li>Find the 10 customers most likely to churn among the test customers.</li>
+            <li>Pick one high-risk customer and find out <em>why</em> the model rates them that way.</li>
+            <li>Upload sample 02 and check how many flagged customers really churned.</li>
+            <li>Upload sample 03 and download the list of High-risk customers.</li>
+            <li>Upload sample 04 and fix the file using the error message.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="note">
+        <b>Please don’t upload real customer data.</b> This is a public demo, and uploaded files are processed
+        on a shared server. Use the samples above or made-up records in the same format.
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <h2>Read the results with care</h2>
+      <p class="section-intro">What the scores mean, and what they don’t.</p>
+      <div class="caveats">
+        <div><b>A score is a likelihood</b>A 70% risk means that about 7 in 10 similar customers leave. This particular customer may still stay.</div>
+        <div><b>Patterns, not causes</b>Customers on two-year contracts churn less, but moving someone to one is not proven to keep them. Suggestions are ideas to test.</div>
+        <div><b>One public dataset</b>The model learned from one telecom sample dataset. A different company’s customers would need retraining first.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="feedback" style="border-bottom:0">
+    <div class="wrap">
+      <h2>Tell us what you think</h2>
+      <p class="section-intro">What was confusing? What would you use? What’s missing? A few minutes of feedback helps a lot.</p>
+      <a class="btn primary" href="/feedback">Give feedback</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Built with Python, marimo, pandas, scikit-learn and Plotly. Data: IBM Telco Customer Churn sample dataset.
+  </div>
+</footer>
+
+</body>
+</html>

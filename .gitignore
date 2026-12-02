@@ -18,3 +18,6 @@ reports/*.html
 Thumbs.db
 .vscode/
 .idea/
+
+# Demo build output (recreated by demo/build.py)
+demo/site/notebooks/

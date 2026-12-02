@@ -1,0 +1,8 @@
+.git
+.venv
+.claude
+.pytest_cache
+**/__pycache__
+**/__marimo__
+models/*.joblib
+demo/site/notebooks

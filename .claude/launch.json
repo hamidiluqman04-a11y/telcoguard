@@ -30,6 +30,12 @@
       "runtimeExecutable": ".venv/Scripts/marimo.exe",
       "runtimeArgs": ["run", "notebooks/05_churn_insights.py", "--headless", "--port", "2722", "--no-token"],
       "port": 2722
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "demo.server:app", "--host", "127.0.0.1", "--port", "7860"],
+      "port": 7860
     }
   ]
 }
